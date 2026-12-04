@@ -25,7 +25,7 @@ let focalorsCreated = false;
 // from this file's history. A token typed in Settings (persisted via
 // Rust into settings.json) always wins over the default.
 const RELAY_ADDRESS_DEFAULT = "http://100.106.88.107:8790";
-const RELAY_TOKEN_DEFAULT = "0df0bf09fa26ebce807329f23a3ba7c3b8b5b2a5d1b6e0ce00e4b1a4aa1b4b7d";
+const RELAY_TOKEN_DEFAULT = "fc63f627bcc7b5a1da425fd828adc19f8670d379ac28efa278a669797d40add5";
 const settings = { relayAddress: RELAY_ADDRESS_DEFAULT, relayToken: RELAY_TOKEN_DEFAULT };
 
 const relayAddressInput = document.getElementById("set-relay-address");
