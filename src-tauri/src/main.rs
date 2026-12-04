@@ -10,9 +10,20 @@
 //   pun — halaman Meta tidak mendapat akses IPC, perintah, maupun file
 //   apa pun dari aplikasi ini. Login diketik langsung ke Meta.
 //
-// Belum ada di spike ini (sengaja): koneksi relay/NATS/API Hermes (itu
-// spike S5, menunggu API server Hermes aktif), kredensial apa pun, dan
+// Belum ada di spike ini (sengaja): kredensial bawaan apa pun dan
 // eksekusi lokal apa pun. Tidak ada bridge exec seperti muse-desktop.
+//
+// Relay (ditambahkan setelah S1): UI lokal sekarang bicara HTTP ke
+// relay service (GET /api/transcript, POST /api/send, header
+// X-Relay-Token) — fetch-nya dari halaman lokal ini, bukan dari Rust.
+// Rust hanya menyediakan persistensi pengaturan (load_settings /
+// save_settings -> settings.json di app data dir). CSP di
+// tauri.conf.json membuka connect-src ke origin relay: CSP tidak bisa
+// mengekspresikan range CIDR Tailscale (100.64.0.0/10) sebagai pola
+// host, jadi pilihan paling sempit yang tetap jalan untuk alamat
+// relay yang bisa dikonfigurasi adalah origin default persis
+// (http://100.106.88.107:8790) + wildcard host yang dibatasi port
+// (http://*:8790). WebSocket tidak dipakai.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
@@ -91,12 +102,51 @@ fn agent_registry() -> Vec<zenith_core::AgentDef> {
     zenith_core::registry()
 }
 
+/// Pengaturan desktop yang persisten. Disimpan sebagai JSON polos di
+/// `settings.json` dalam app data dir (tingkat kepercayaan yang sama
+/// dengan data sesi Focalors di sebelahnya). String kosong = "belum
+/// diisi" — nilai default sungguhan diterapkan di frontend (app.js).
+#[derive(serde::Serialize, serde::Deserialize, Default)]
+struct RelaySettings {
+    relay_address: String,
+    relay_token: String,
+}
+
+fn settings_path(app: &tauri::AppHandle) -> PathBuf {
+    app.path()
+        .app_data_dir()
+        .expect("app data dir")
+        .join("settings.json")
+}
+
+/// Baca settings.json; file tidak ada / rusak -> pengaturan kosong
+/// (bukan error — pertama kali jalan memang belum ada file).
+#[tauri::command]
+fn load_settings(app: tauri::AppHandle) -> RelaySettings {
+    std::fs::read_to_string(settings_path(&app))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn save_settings(app: tauri::AppHandle, settings: RelaySettings) -> Result<(), String> {
+    let path = settings_path(&app);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string_pretty(&settings).map_err(|e| e.to_string())?;
+    std::fs::write(&path, json).map_err(|e| e.to_string())
+}
+
 fn main() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             focalors_show,
             focalors_hide,
-            agent_registry
+            agent_registry,
+            load_settings,
+            save_settings
         ])
         .setup(|app| {
             app.manage(Arc::new(AppState {
