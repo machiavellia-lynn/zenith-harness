@@ -1,0 +1,69 @@
+name: Build Zenith Agents (Windows)
+
+# Builds the .exe on GitHub's Windows runner. Output appears in the
+# Actions tab as the "Zenith-Agents-Windows" artifact.
+# (The Tauri GUI cannot compile on a Linux VM — gdk-sys — so Windows
+# verification always goes through this workflow, same as muse-desktop.)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            crates/zenith-core
+
+      - name: Test core crate (pure Rust, no GUI)
+        run: cargo test -p zenith-core
+
+      - name: Setup Node (untuk Tauri CLI)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      - name: Generate placeholder icon.png (not stored in repo)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap 512, 512
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.SmoothingMode = 'AntiAlias'
+          $g.Clear([System.Drawing.Color]::FromArgb(27, 30, 36))
+          $font = New-Object System.Drawing.Font 'Segoe UI', 300, ([System.Drawing.FontStyle]::Bold)
+          $brush = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(212, 169, 78))
+          $sf = New-Object System.Drawing.StringFormat
+          $sf.Alignment = 'Center'; $sf.LineAlignment = 'Center'
+          $g.DrawString('Z', $font, $brush, (New-Object System.Drawing.RectangleF 0, 10, 512, 512), $sf)
+          New-Item -ItemType Directory -Force src-tauri/icons | Out-Null
+          $bmp.Save('src-tauri/icons/icon.png', [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose(); $bmp.Dispose()
+
+      - name: Generate icon set
+        run: npx tauri icon src-tauri/icons/icon.png
+
+      - name: Build app (NSIS installer + portable exe)
+        run: npx tauri build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zenith-Agents-Windows
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/zenith-agents.exe
+          if-no-files-found: error
