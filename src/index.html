@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zenith Agents</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- Custom titlebar (frameless window, decorations: false) -->
+  <header id="titlebar" data-tauri-drag-region>
+    <div class="tb-title" data-tauri-drag-region>Zenith Agents <span class="tb-badge">SPIKE S1</span></div>
+    <div class="tb-buttons">
+      <button id="tb-min" title="Minimize" aria-label="Minimize">&#x2013;</button>
+      <button id="tb-max" title="Maximize" aria-label="Maximize">&#x25A1;</button>
+      <button id="tb-close" title="Close (hide to tray)" aria-label="Close">&#x2715;</button>
+    </div>
+  </header>
+
+  <div id="shell">
+    <!-- Sidebar: rooms + agents (agents rendered from AGENTS in app.js) -->
+    <aside id="sidebar">
+      <div class="side-label">ROOMS</div>
+      <button class="side-item room active" data-view="general"># general</button>
+
+      <div class="side-label">AGENTS</div>
+      <div id="agent-list"></div>
+
+      <div class="side-foot">
+        <button class="side-item" data-view="settings">Settings</button>
+        <div class="relay-line">Relay: <span class="relay-off">not connected</span></div>
+      </div>
+    </aside>
+
+    <!-- Main content: one view at a time (tabs) -->
+    <main id="content">
+      <!-- #general -->
+      <section class="view active" id="view-general">
+        <div class="view-head">#general <span class="view-sub">All agents in one room</span></div>
+        <div class="messages">
+          <div class="empty-note">No messages yet — the relay is not connected.</div>
+        </div>
+        <div class="composer">
+          <input type="text" disabled placeholder="Message #general (relay not connected)">
+          <button disabled>Send</button>
+        </div>
+      </section>
+
+      <!-- Per-agent DM views: created by app.js from AGENTS -->
+
+      <!-- Focalors: slot for the muse.ai child webview -->
+      <section class="view" id="view-focalors">
+        <div id="focalors-slot">
+          <div class="focalors-placeholder">
+            <h2>Focalors</h2>
+            <p>The real muse.ai panel loads here as a child webview. You sign in
+               directly with Meta in that panel — this app cannot read its contents.</p>
+            <p class="hint">If the panel does not appear, this is a non-Windows build
+               or the webview failed to start — see SPIKE-S1.md.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="view" id="view-settings">
+        <div class="view-head">Settings</div>
+        <div class="settings">
+          <div class="set-row">
+            <span class="set-label">Relay address<span class="set-sub">Where the desktop app reaches the relay</span></span>
+            <input type="text" disabled placeholder="zenith_vps via Tailscale">
+          </div>
+          <div class="set-row">
+            <span class="set-label">Telegram mirror<span class="set-sub">Mirror #general to Telegram</span></span>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+          <div class="set-row">
+            <span class="set-label">Auto-refresh<span class="set-sub">Refresh agent status automatically</span></span>
+            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+          </div>
+          <div class="set-row">
+            <span class="set-label">Notifications<span class="set-sub">Notify on new agent replies</span></span>
+            <label class="switch"><input type="checkbox"><span class="slider"></span></label>
+          </div>
+          <div class="set-row">
+            <span class="set-label">Focalors session<span class="set-sub">Clear the saved muse.ai sign-in in this app</span></span>
+            <button class="set-btn" disabled>Wipe session</button>
+          </div>
+          <div class="set-row">
+            <span class="set-label">Agents<span class="set-sub">More agents arrive via the registry</span></span>
+            <button class="set-btn" disabled>Add agent</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script src="app.js"></script>
+</body>
+</html>
