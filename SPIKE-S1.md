@@ -155,3 +155,77 @@ Checks re-run after the alignment:
 | JSON `tauri.conf.json`, `capabilities/main.json`, `package.json` | ✅ valid |
 | `cargo test -p zenith-core` | ✅ 5/5 passed |
 | Grep over `src/` for Indonesian strings / STOP / budget | ✅ none remain |
+
+## Relay wiring (desktop side) — 2026-12-05
+
+The desktop app is now wired to the relay service (built in parallel).
+Contract: base URL default `http://100.106.88.107:8790` (zenith_vps over
+Tailscale), header `X-Relay-Token` on every request,
+`GET /api/transcript?room=general|dm:kei|dm:luna|dm:sta` →
+`{messages:[{id, ts, author, text}]}`, `POST /api/send {room, text}`.
+
+**Settings persistence (Rust).** Two new commands in
+`src-tauri/src/main.rs`, registered in the invoke handler and documented
+in `capabilities/main.json` (local "main" window only — the two-trust
+pattern is unchanged): `load_settings` / `save_settings` read/write
+`settings.json` in the app data dir (`{relay_address, relay_token}`,
+plain JSON — same trust level as the Focalors session data beside it;
+missing/corrupt file → empty settings, not an error). In Settings, the
+Relay address and Relay token rows are now real editable fields (token
+is a password input), saved automatically (400 ms debounce) and applied
+immediately. Frontend defaults live in `src/app.js`:
+`RELAY_ADDRESS_DEFAULT = "http://100.106.88.107:8790"`,
+`RELAY_TOKEN_DEFAULT = ""` (placeholder — the real default token is
+filled in by the parent agent; a token saved via Settings always wins).
+Telegram mirror / Notifications toggles remain visual-only; Wipe
+session / Add agent remain disabled; Auto-refresh is functional (below).
+
+**Chat wiring (`src/app.js`).** Every chat view (#general + one DM per
+Hermes agent) carries `data-room` (`general`, `dm:kei`, …) and shares
+one code path:
+
+- On view open and every 2 s while a chat view is active (gated by the
+  Auto-refresh toggle, default ON), the room's transcript is fetched and
+  rendered: Resi's messages right-aligned, agents left-aligned with
+  name + time, `system` as a small centered muted line. Message text is
+  inserted via `textContent` (no HTML injection). Re-render happens only
+  when the signature (message count + last message id) changes, and
+  scroll is pinned to the bottom only if the user was already there.
+  An actually-empty transcript shows a small muted "No messages yet."
+- Composer (Enter or Send) POSTs `{room, text}`, clears the input,
+  disables itself while the POST is in flight, and refreshes the room
+  immediately on success. On any fetch/POST failure the view shows ONE
+  inline line — "Relay unreachable — check Tailscale connection and
+  Settings." — which disappears on the next success. No alert spam.
+- Sidebar status: a successful fetch marks the relay line
+  "Relay: connected" with a green dot and turns the Hermes agents' dots
+  green; failure reverts them to grey / "not connected". Focalors' dot
+  turns green once its webview has been shown at least once (it is not a
+  relay room — `dm:focalors` is never requested).
+- The old "relay is not connected" placeholder lines are gone.
+
+**CSP choice (`src-tauri/tauri.conf.json`).** `csp` was `null`; it is
+now `default-src 'self'; connect-src 'self'
+http://100.106.88.107:8790 http://*:8790; script-src 'self';
+style-src 'self'; img-src 'self' data:`. Rationale: the relay address is
+user-configurable, but CSP host patterns cannot express the Tailscale
+CGNAT range (100.64.0.0/10) — so the least broad working option is the
+exact default relay origin plus a host wildcard **restricted to port
+8790**. No WebSocket source is needed (the desktop only polls HTTP).
+The same rationale is noted in a comment in `main.rs`.
+
+Checks re-run after the wiring:
+
+| Check | Result |
+|---|---|
+| `node --check src/app.js` | ✅ clean |
+| JSON `tauri.conf.json`, `capabilities/main.json`, `package.json` | ✅ valid |
+| `cargo test -p zenith-core` | ✅ 5/5 passed |
+
+**Not verified:** `main.rs` still has never been compiler type-checked
+on this VM (`cargo check` dies at `gdk-sys` before reaching it — the
+new commands follow the existing command/serde patterns exactly, and
+serde/serde_json were already dependencies). End-to-end behaviour
+against the real relay (polling, send, error line, settings surviving a
+restart, CSP not blocking the fetch in WebView2) is verified on the
+Windows build + laptop, like the rest of S1.
