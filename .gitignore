@@ -1,0 +1,6 @@
+/target
+/node_modules
+*.log
+
+# icon is generated in CI from a placeholder
+src-tauri/icons/
