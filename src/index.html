@@ -28,21 +28,20 @@
 
       <div class="side-foot">
         <button class="side-item" data-view="settings">Settings</button>
-        <div class="relay-line">Relay: <span class="relay-off">not connected</span></div>
+        <div class="relay-line"><span class="dot" id="relay-dot"></span>Relay: <span id="relay-state">not connected</span></div>
       </div>
     </aside>
 
     <!-- Main content: one view at a time (tabs) -->
     <main id="content">
       <!-- #general -->
-      <section class="view active" id="view-general">
+      <section class="view active" id="view-general" data-room="general">
         <div class="view-head">#general <span class="view-sub">All agents in one room</span></div>
-        <div class="messages">
-          <div class="empty-note">No messages yet — the relay is not connected.</div>
-        </div>
+        <div class="messages"></div>
+        <div class="relay-error" hidden>Relay unreachable — check Tailscale connection and Settings.</div>
         <div class="composer">
-          <input type="text" disabled placeholder="Message #general (relay not connected)">
-          <button disabled>Send</button>
+          <input type="text" placeholder="Message #general">
+          <button>Send</button>
         </div>
       </section>
 
@@ -66,16 +65,20 @@
         <div class="view-head">Settings</div>
         <div class="settings">
           <div class="set-row">
-            <span class="set-label">Relay address<span class="set-sub">Where the desktop app reaches the relay</span></span>
-            <input type="text" disabled placeholder="zenith_vps via Tailscale">
+            <span class="set-label">Relay address<span class="set-sub">Base URL of the relay service · saved automatically</span></span>
+            <input type="text" id="set-relay-address" placeholder="http://100.106.88.107:8790" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="set-row">
+            <span class="set-label">Relay token<span class="set-sub">Sent as X-Relay-Token on every relay request · saved automatically</span></span>
+            <input type="password" id="set-relay-token" placeholder="Relay token" autocomplete="off">
           </div>
           <div class="set-row">
             <span class="set-label">Telegram mirror<span class="set-sub">Mirror #general to Telegram</span></span>
             <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
           </div>
           <div class="set-row">
-            <span class="set-label">Auto-refresh<span class="set-sub">Refresh agent status automatically</span></span>
-            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+            <span class="set-label">Auto-refresh<span class="set-sub">Poll the active room's transcript every 2 seconds</span></span>
+            <label class="switch"><input type="checkbox" id="set-autorefresh" checked><span class="slider"></span></label>
           </div>
           <div class="set-row">
             <span class="set-label">Notifications<span class="set-sub">Notify on new agent replies</span></span>
