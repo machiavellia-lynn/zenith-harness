@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": null
+    },
+    "windows": [
+      {
+        "decorations": false,
+        "height": 860,
+        "label": "main",
+        "resizable": true,
+        "title": "Zenith Agents",
+        "url": "index.html",
+        "width": 1280
+      }
+    ],
+    "withGlobalTauri": true
+  },
+  "build": {
+    "frontendDist": "../src"
+  },
+  "bundle": {
+    "active": true,
+    "category": "Productivity",
+    "copyright": "Open-source personal project (unofficial)",
+    "icon": [
+      "icons/icon.png"
+    ],
+    "longDescription": "One window for all of Resi's agents: Focalors (official muse.ai panel), plus Kei, Luna, and STA (Hermes) through a private relay. Spike S1: UI shell + multi-webview experiment.",
+    "publisher": "Zenith Agents contributors (unofficial)",
+    "resources": [],
+    "shortDescription": "All your agents in one window.",
+    "targets": [
+      "nsis"
+    ]
+  },
+  "identifier": "app.zenith-agents.unofficial",
+  "productName": "Zenith Agents",
+  "version": "0.1.0"
+}
