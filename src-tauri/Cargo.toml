@@ -1,8 +1,8 @@
 [package]
-name = "zenith-agents"
+name = "zenith-harness"
 version = "0.1.0"
 edition = "2021"
-description = "Zenith Agents (Tauri/Rust) — satu window untuk Focalors, Kei, Luna, dan STA"
+description = "Zenith Harness (Tauri/Rust) — one window for Nanaly, Kei, Luna, and STA"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
