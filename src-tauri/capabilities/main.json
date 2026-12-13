@@ -1,1 +1,15 @@
-{"description":"Hanya jendela utama lokal (UI Zenith Agents) yang boleh bicara ke Rust (IPC): kontrol jendela + perintah aplikasi focalors_show/focalors_hide (child webview), agent_registry, dan load_settings/save_settings (persistensi pengaturan relay). Perintah aplikasi hanya bisa dipanggil halaman lokal ini; child webview 'focalors' (muse.ai, konten remote Meta) SENGAJA tidak tercantum di sini: halaman itu tidak mendapat akses IPC, perintah, maupun file apa pun dari aplikasi ini.","identifier":"main-only","local":true,"permissions":["core:default","core:window:allow-minimize","core:window:allow-toggle-maximize","core:window:allow-close","core:window:allow-start-dragging"],"windows":["main"]}
+{
+  "identifier": "main-only",
+  "description": "Only the local main window (Zenith Harness UI) may talk to Rust over IPC: window controls plus the app commands nanaly_show/nanaly_hide (child webview), agent_registry, and load_settings/save_settings. The child webview 'nanaly' (muse.ai, remote Meta content) is deliberately absent: that page gets no IPC, command, or file access from this app.",
+  "local": true,
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging"
+  ]
+}
