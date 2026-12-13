@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zenith Harness</title>
+<link rel="icon" type="image/png" href="brand/logo-harness-head.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <!-- Lumi Loader — boot splash. Markup only; behaviour lives in
+       app.js (startLumiLoader, started once from the startup block)
+       and styles at the end of app.css. The inline timer is a
+       failsafe: if app.js ever fails to load, the splash still clears. -->
+  <div class="lumi-loader" id="lumiLoader" role="status" aria-label="Loading Zenith Harness">
+    <div class="lumi-stage">
+      <div class="lumi-bubble"><span id="lumiBubbleText">Waking up the agents…</span></div>
+      <div class="lumi-foxwrap">
+        <img class="lumi-fox" src="brand/lumi-loader-harness.webp" onerror="this.onerror=null;this.src='brand/logo-fox.png'" alt="" aria-hidden="true">
+        <span class="lumi-burst b1" aria-hidden="true"></span>
+        <span class="lumi-burst b2" aria-hidden="true"></span>
+        <span class="lumi-burst b3" aria-hidden="true"></span>
+        <span class="lumi-burst b4" aria-hidden="true"></span>
+        <span class="lumi-float heart f1" aria-hidden="true"></span>
+        <span class="lumi-float spark f2" aria-hidden="true"></span>
+        <span class="lumi-float heart f3" aria-hidden="true"></span>
+        <span class="lumi-float spark f4" aria-hidden="true"></span>
+        <span class="lumi-float heart f5" aria-hidden="true"></span>
+      </div>
+      <div class="lumi-appname">Zenith Harness</div>
+      <div class="lumi-status" id="lumiStatus">Connecting to relay…</div>
+      <div class="lumi-bar"><div class="lumi-bar-fill"></div></div>
+    </div>
+  </div>
+  <script>setTimeout(function(){var l=document.getElementById('lumiLoader');if(l){l.classList.add('lumi-done');setTimeout(function(){l.remove();},500);}},8000);</script>
+
+  <!-- Titlebar: brand + relay status pill -->
+  <header id="titlebar">
+    <button id="btn-sidebar-toggle" type="button" title="Toggle sidebar (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button>
+    <div class="tb-brand"><img class="tb-logo" src="brand/logo-harness-head.png" alt="Zenith logo">ZENITH HARNESS <span class="tb-ver">web</span></div>
+    <div class="relay-pill"><span class="led" id="relay-led"></span><span id="relay-pill-text">RELAY …</span></div>
+  </header>
+
+  <!-- First-run setup (shown when no token is stored) -->
+  <section class="view" id="view-setup">
+    <div class="setup-card">
+      <div class="setup-logo"><img class="tb-logo" src="brand/logo-harness-head.png" alt="Zenith logo">Zenith Harness</div>
+      <p class="setup-sub">Connect to your relay to enter the room.</p>
+      <div class="field">
+        <label>RELAY ADDRESS</label>
+        <div class="readonly-val" id="setup-address">—</div>
+      </div>
+      <div class="field">
+        <label for="setup-token">RELAY TOKEN / PASSWORD</label>
+        <input type="password" id="setup-token" placeholder="Relay token, or your access password" autocomplete="off">
+      </div>
+      <div class="setup-result" id="setup-result"></div>
+      <div class="setup-actions">
+        <button class="btn" id="setup-test">Test connection</button>
+        <span class="spacer"></span>
+        <button class="btn primary" id="setup-start" disabled>Start</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="shell" hidden>
+    <!-- Sidebar: Zenith standard. Rooms + agents are built by app.js
+         from GET /api/agents — the API is the only source of the list. -->
+    <aside id="sidebar">
+      <div class="side-scroll">
+        <div class="side-search">
+          <input type="text" id="side-search-input" placeholder="Search messages…" autocomplete="off">
+          <button id="side-search-clear" type="button" title="Clear search">×</button>
+          <div id="search-results" hidden></div>
+        </div>
+        <div class="side-label-row" data-section="rooms" role="button" tabindex="0" aria-expanded="true"><span class="side-label">ROOMS</span><span class="side-row-meta"><span class="side-agg badge" hidden></span><span class="side-chev">&#9662;</span></span><button id="btn-create-room" type="button" title="Create room">+</button></div>
+        <div class="side-section-body" data-section-body="rooms"><div id="room-list"></div></div>
+
+        <div class="side-label-row" data-section="agents" role="button" tabindex="0" aria-expanded="true"><span class="side-label">AGENTS</span><span class="side-row-meta"><span class="side-agg badge" hidden></span><span class="side-chev">&#9662;</span></span></div>
+        <div class="side-section-body" data-section-body="agents"><div id="agent-list"></div></div>
+
+        <div class="side-label-row" data-section="workspace" role="button" tabindex="0" aria-expanded="true"><span class="side-label">WORKSPACE</span><span class="side-row-meta"><span class="side-agg badge" hidden></span><span class="side-chev">&#9662;</span></span></div>
+        <div class="side-section-body" data-section-body="workspace"><div id="workspace-list">
+          <button class="side-item" data-view="tasks">
+            <span class="hash-avatar">&#10003;</span>
+            <span class="side-main"><span class="side-name"><span class="nm">Tasks</span></span>
+            <span class="side-preview">per-agent task board</span></span>
+          </button>
+          <button class="side-item" data-view="council">
+            <span class="hash-avatar">&#9878;</span>
+            <span class="side-main"><span class="side-name"><span class="nm">Council</span></span>
+            <span class="side-preview">one question, every agent</span></span>
+          </button>
+          <button class="side-item" id="btn-catchup" type="button">
+            <span class="hash-avatar">&#8635;</span>
+            <span class="side-main"><span class="side-name"><span class="nm">Catch me up</span></span>
+            <span class="side-preview">summary since you left</span></span>
+          </button>
+          <button class="side-item" data-view="files">
+            <span class="hash-avatar">&#128193;</span>
+            <span class="side-main"><span class="side-name"><span class="nm">Files</span></span>
+            <span class="side-preview">shared file library</span></span>
+          </button>
+          <button class="side-item" data-view="activity">
+            <span class="hash-avatar">&#9889;</span>
+            <span class="side-main"><span class="side-name"><span class="nm">Activity</span></span>
+            <span class="side-preview">who is working now</span></span>
+          </button>
+        </div></div>
+
+        <div class="side-label-row" data-section="coding" role="button" tabindex="0" aria-expanded="true"><span class="side-label">CODING AGENTS</span><span class="side-row-meta"><span class="side-agg badge" hidden></span><span class="side-chev">&#9662;</span></span></div>
+        <div class="side-section-body" data-section-body="coding"><div id="coding-list"></div></div>
+
+        <div class="side-label-row" data-section="ai" role="button" tabindex="0" aria-expanded="true"><span class="side-label">AI CHAT</span><span class="side-row-meta"><span class="side-agg badge" hidden></span><span class="side-chev">&#9662;</span></span></div>
+        <div class="side-section-body" data-section-body="ai"><div id="ai-list"></div></div>
+      </div>
+
+      <div class="side-foot">
+        <button class="side-item" data-view="settings">
+          <span class="hash-avatar">&#9881;</span>
+          <span class="side-main"><span class="side-name"><span class="nm">Settings</span></span></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main content: one view at a time. #general is static; DM views
+         are built by app.js per agent. -->
+    <main id="content">
+      <section class="view" id="view-general" data-room="general">
+        <div class="view-head">
+          <span class="view-title"><span class="hash-avatar">#</span>#general</span>
+          <span class="view-sub">All agents in one room</span>
+        </div>
+        <div class="messages"></div>
+        <div class="thinking-zone"></div>
+        <div class="relay-error" hidden>Relay unreachable — check your connection and the token in Settings.</div>
+        <div class="reply-hint"></div>
+        <div class="quote-bar" hidden></div>
+        <div class="edit-bar" hidden></div>
+        <div class="staged-zone"></div>
+        <div class="composer">
+          <div class="rec-bar" hidden><span class="rec-dot"></span><span class="rec-time">0:00</span><span class="rec-hint">Recording voice…</span><span class="rec-spacer"></span><button class="rec-cancel" type="button">Cancel</button><button class="rec-send" type="button">Send voice</button></div>
+          <div class="composer-box">
+            <button class="clip-btn attach-btn" type="button" title="Attach a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l8.57-8.57A4 4 0 1118 8.84l-8.59 8.57a2 2 0 01-2.83-2.83l8.49-8.48"/></svg></button>
+            <input type="text" placeholder="message #general — @ to mention an agent" autocomplete="off">
+            <button class="mic-btn" type="button" title="Record a voice message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+          </div>
+          <button>Send</button>
+          <div class="mention-menu" hidden></div>
+        </div>
+      </section>
+
+      <!-- External embeds (Antigravity, Claude Code, ChatGPT, Gemini,
+           Claude). Rows are built by app.js from the EMBEDS registry.
+           Web mode shows the fallback panel — these sites refuse to be
+           framed in a browser; the desktop app shows them as native
+           webviews instead. -->
+      <section class="view" id="view-embed">
+        <div class="view-head">
+          <span class="view-title"><img id="embed-logo-big" class="embed-logo-big" alt="" hidden><span id="embed-title">Embed</span></span>
+          <span class="view-sub" id="embed-path"></span>
+        </div>
+        <div class="panel-wrap active">
+          <div class="panel-note" id="embed-note">
+            <span>Embeds need the desktop app — browsers block these sites from being framed.</span>
+            <button id="embed-open" type="button">Open in new tab</button>
+            <button class="dismiss" id="embed-dismiss" type="button" title="Dismiss">✕</button>
+          </div>
+          <iframe id="embed-frame" title="Embedded site" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        </div>
+      </section>
+
+      <!-- Task board (per-agent tasks) -->
+      <section class="view" id="view-tasks">
+        <div class="view-head">
+          <span class="view-title">Tasks</span>
+          <span class="view-sub">Per-agent task board</span>
+          <span class="view-tabs"><button class="view-tab" id="btn-new-task" type="button">+ New task</button></span>
+        </div>
+        <div class="settings-scroll">
+          <div class="task-filters" id="task-filters"></div>
+          <form class="task-form" id="task-form" hidden>
+            <div class="set-h" id="task-form-title">NEW TASK</div>
+            <div class="field"><label>AGENT</label><select id="task-agent"></select></div>
+            <div class="field"><label>TITLE</label><input type="text" id="task-title" placeholder="What should the agent do?" autocomplete="off"></div>
+            <div class="field"><label>DETAIL</label><textarea id="task-detail" rows="3" placeholder="Extra instructions (optional)"></textarea></div>
+            <div class="setup-actions">
+              <button class="btn" id="task-cancel" type="button">Cancel</button>
+              <span class="spacer"></span>
+              <button class="btn primary" id="task-save" type="submit">Save task</button>
+            </div>
+          </form>
+          <div class="task-board" id="task-board"></div>
+        </div>
+      </section>
+
+      <!-- Council: one question, every hermes agent answers in its own
+           column (Focalors is async via NATS and is not on the council) -->
+      <section class="view" id="view-council">
+        <div class="view-head">
+          <span class="view-title">Council</span>
+        </div>
+        <div class="council-sub">One question goes to every Hermes agent — each answers independently, in its own session. Focalors is async (NATS) and is not on the council.</div>
+        <div class="council-scroll"><div id="council-rounds"></div></div>
+        <div class="composer">
+          <div class="composer-box">
+            <input type="text" id="council-input" placeholder="ask the council…" autocomplete="off">
+          </div>
+          <button id="council-send" type="button">Send</button>
+        </div>
+      </section>
+
+      <!-- Files library -->
+      <section class="view" id="view-files">
+        <div class="view-head">
+          <span class="view-title">Files</span>
+          <span class="view-sub">Shared file library</span>
+          <span class="view-tabs"><button class="view-tab" id="btn-library-refresh" type="button">Refresh</button></span>
+        </div>
+        <div class="settings-scroll"><div id="library-list"></div></div>
+      </section>
+
+      <!-- Activity -->
+      <section class="view" id="view-activity">
+        <div class="view-head">
+          <span class="view-title">Activity</span>
+          <span class="view-sub">Who is working now</span>
+        </div>
+        <div class="settings-scroll">
+          <div class="set-h">NOW</div>
+          <div id="activity-now"></div>
+          <div class="set-h">LAST REPLIES</div>
+          <div id="activity-last"></div>
+          <div class="set-h">RECENT OUTCOMES</div>
+          <div id="activity-outcomes"></div>
+          <div class="set-h">APPROVALS</div>
+          <div id="activity-approvals"></div>
+          <div class="set-h">MIRROR</div>
+          <div id="activity-telegram" class="activity-telegram"></div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+
+    </main>
+
+  <div id="settings-modal" hidden>
+    <div class="settings-card">
+      <div class="settings-side">
+        <div class="settings-side-h">Settings</div>
+        <input type="text" id="settings-search" placeholder="Search settings" autocomplete="off">
+        <button class="set-nav-btn active" data-spane="profile" type="button">Profile</button>
+        <button class="set-nav-btn" data-spane="relay" type="button">Relay</button>
+        <button class="set-nav-btn" data-spane="notifications" type="button">Notifications</button>
+        <button class="set-nav-btn" data-spane="agents" type="button">Agents</button>
+        <div class="settings-side-foot">Zenith Harness · web</div>
+      </div>
+      <div class="settings-main">
+        <button id="settings-close" type="button" title="Close">×</button>
+      <section id="view-settings">
+        <div class="settings-scroll">
+          <div class="settings">
+            <div class="set-pane" data-pane="profile"><div class="set-h">PROFILE</div>
+            <div class="set-row">
+              <span class="set-label">Your avatar<span class="set-sub">Shown next to your messages · stored on the relay, shown on every device</span></span>
+              <span class="owner-avatar-ctl">
+                <span id="owner-avatar-preview"></span>
+                <button class="btn" id="btn-owner-avatar-upload" type="button">Upload image</button>
+                <button class="btn danger" id="btn-owner-avatar-remove" type="button" hidden>Remove</button>
+                <input type="file" id="owner-avatar-file" accept="image/*" hidden>
+              </span>
+            </div>
+
+            </div><div class="set-pane" data-pane="relay" hidden><div class="set-h">RELAY</div>
+            <div class="set-row">
+              <span class="set-label">Relay address<span class="set-sub">This page is served by the relay itself — the address is this origin and is not editable in web mode</span></span>
+              <input type="text" id="set-relay-address" readonly>
+            </div>
+            <div class="set-row">
+              <span class="set-label">Relay token<span class="set-sub">Sent as X-Relay-Token on every request · saved automatically in this browser</span></span>
+              <input type="password" id="set-relay-token" placeholder="Relay token" autocomplete="off">
+            </div>
+            <div class="set-row">
+              <span class="set-label">Access password<span class="set-sub">Set a password you can type on the login screen instead of pasting the token (new device, new address). The token keeps working too.</span></span>
+              <span class="set-inline"><input type="password" id="set-access-password" placeholder="New password (min 6 chars)" autocomplete="new-password"><button class="btn" id="btn-set-password">Set password</button></span>
+            </div>
+            <div class="set-row">
+              <span class="set-label">Session<span class="set-sub">Forget the stored token and go back to the setup screen</span></span>
+              <button class="btn danger" id="btn-logout">Log out / reset</button>
+            </div>
+
+            </div><div class="set-pane" data-pane="notifications" hidden><div class="set-h">NOTIFICATIONS</div>
+            <div class="set-row">
+              <span class="set-label">Browser notifications<span class="set-sub">Notify for replies in other rooms</span></span>
+              <label class="check-line"><input type="checkbox" id="set-notify"> Browser notifications for replies in other rooms</label>
+            </div>
+
+            </div><div class="set-pane" data-pane="agents" hidden><div class="set-h">AGENTS</div>
+            <div id="agents-list"></div>
+            <div class="inline-error" id="agents-error"></div>
+            <div id="agent-add-zone">
+              <button class="btn" id="btn-add-agent">+ Add agent</button>
+            </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+    </div>
+  </div>
+
+  </div>
+
+  <div id="palette" hidden>
+    <div class="palette-card">
+      <input type="text" id="palette-input" placeholder="Jump to… (room, agent, view, action)" autocomplete="off">
+      <div id="palette-list"></div>
+    </div>
+  </div>
+
+  <div id="room-modal" hidden>
+    <div class="room-modal-card">
+      <div class="set-h">NEW ROOM</div>
+      <div class="field"><label>ROOM NAME</label><input type="text" id="room-name-input" placeholder="Room name" autocomplete="off"></div>
+      <div class="field"><label>MEMBERS</label><div id="room-members"></div></div>
+      <div class="setup-actions">
+        <button class="btn" id="room-cancel" type="button">Cancel</button>
+        <span class="spacer"></span>
+        <button class="btn primary" id="room-create" type="button">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="catchup-modal" hidden>
+    <div class="room-modal-card wide">
+      <div class="set-h">CATCH ME UP</div>
+      <div class="catchup-meta" id="catchup-meta"></div>
+      <div class="catchup-body" id="catchup-body">Summarizing…</div>
+      <div class="setup-actions">
+        <button class="btn" id="catchup-markread" type="button">Mark all read</button>
+        <span class="spacer"></span>
+        <button class="btn primary" id="catchup-close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="session-modal" hidden>
+    <div class="room-modal-card wide">
+      <div class="set-h" id="session-modal-title">SESSION</div>
+      <div class="session-modal-note">Read-only — this is the session's stored history in Hermes.</div>
+      <div class="session-modal-body" id="session-modal-body">Loading…</div>
+      <div class="setup-actions">
+        <span class="spacer"></span>
+        <button class="btn primary" id="session-modal-close" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>
