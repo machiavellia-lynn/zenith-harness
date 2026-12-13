@@ -1,41 +1,41 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "app": {
-    "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://100.106.88.107:8790 http://*:8790; script-src 'self'; style-src 'self'; img-src 'self' data:"
-    },
-    "windows": [
-      {
-        "decorations": false,
-        "height": 860,
-        "label": "main",
-        "resizable": true,
-        "title": "Zenith Agents",
-        "url": "index.html",
-        "width": 1280
-      }
-    ],
-    "withGlobalTauri": true
-  },
+  "productName": "Zenith Harness",
+  "version": "0.2.0",
+  "identifier": "app.zenith-harness.unofficial",
   "build": {
     "frontendDist": "../src"
   },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Zenith Harness",
+        "url": "index.html",
+        "width": 1280,
+        "height": 860,
+        "resizable": true,
+        "decorations": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' http://100.106.88.107:8790 http://*:8790 https://*:8790; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http://*:8790 https:; media-src 'self' blob: data:; frame-src https: http://*:8790; font-src 'self' data:"
+    }
+  },
   "bundle": {
     "active": true,
-    "category": "Productivity",
-    "copyright": "Open-source personal project (unofficial)",
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/icon.png"
     ],
-    "longDescription": "One window for all of Resi's agents: Focalors (official muse.ai panel), plus Kei, Luna, and STA (Hermes) through a private relay. Spike S1: UI shell + multi-webview experiment.",
-    "publisher": "Zenith Agents contributors (unofficial)",
-    "resources": [],
+    "category": "Productivity",
+    "publisher": "Zenith Harness contributors (unofficial)",
+    "copyright": "Open-source personal project (unofficial)",
     "shortDescription": "All your agents in one window.",
-    "targets": [
-      "nsis"
-    ]
-  },
-  "identifier": "app.zenith-agents.unofficial",
-  "productName": "Zenith Agents",
-  "version": "0.1.0"
+    "longDescription": "One window for all of Resi's agents: Nanaly (official muse.ai panel), plus Kei, Luna, and STA (Hermes) through a private relay. Agent rooms, task board, catch-me-up, council mode, and session transcript viewer.",
+    "resources": []
+  }
 }
