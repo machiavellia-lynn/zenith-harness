@@ -2,7 +2,7 @@
 name = "zenith-core"
 version = "0.1.0"
 edition = "2021"
-description = "Inti murni Zenith Agents (tanpa GUI): registry agent + tipe bersama. Bisa dites di mana saja, termasuk Linux tanpa library GUI."
+description = "Inti murni Zenith Harness (tanpa GUI): registry agent + tipe bersama. Bisa dites di mana saja, termasuk Linux tanpa library GUI."
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
