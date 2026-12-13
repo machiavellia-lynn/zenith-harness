@@ -1,1 +1,15 @@
-{"description":"Zenith Agents — aplikasi Windows ringan (Tauri/Rust) untuk semua agent Resi dalam satu window.","devDependencies":{"@tauri-apps/cli":"^2"},"name":"zenith-agents","private":true,"scripts":{"tauri":"tauri"},"version":"0.1.0"}
+{
+  "description": "Zenith Harness \u2014 desktop app (Tauri/Rust) for all of Resi's agents in one window.",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  },
+  "name": "zenith-harness",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "version": "0.2.0",
+  "dependencies": {
+    "jsdom": "^31.0.1"
+  }
+}
